@@ -23,7 +23,7 @@ tr.sel>td{background:var(--chip)}.maps{display:grid;grid-template-columns:repeat
 svg text{fill:var(--mut);font-size:11px}.legend{display:flex;gap:16px;font-size:12.5px;color:var(--ink2)}.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
 .charts2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.charts2{grid-template-columns:1fr}}.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:4px 8px;font-size:12px;display:none}details{margin:6px 0}summary{cursor:pointer;font-weight:600}code{background:var(--chip);padding:0 4px;border-radius:4px}ul{margin:4px 0;padding-left:20px}
 </style></head><body>
-<header><h1>PCB SI / PI 分析工具 <span class="sub">MVP v0.8</span></h1><div class="sub">載入 ODB++ → 自動建立電源表 → 工程師填入抽電 → PI(DC IR drop、AC 阻抗)與 SI(阻抗、通道損耗、殘樁、偏移、參考平面)。全部在瀏覽器內運算,檔案不會上傳,不需安裝任何程式。</div></header>
+<header><h1>PCB SI / PI 分析工具 <span class="sub">MVP v0.9</span></h1><div class="sub">載入 ODB++ → 自動建立電源表 → 工程師填入抽電 → PI(DC IR drop、AC 阻抗)與 SI(阻抗、通道損耗、殘樁、偏移、參考平面)。全部在瀏覽器內運算,檔案不會上傳,不需安裝任何程式。</div></header>
 <div class="bar"><div><span class="step">① 載入</span><span class="step">② 疊構</span><span class="step">③ 電源與抽電</span><span class="step">④ PI 分析</span><span class="step">⑤ SI 分析</span><span id="status">尚未載入</span></div></div>
 <main>
 <h2>1. 載入 ODB++</h2><div class="card"><div class="ctl"><label class="file">選擇 ODB++ 壓縮檔(.zip)<input id="zipin" type="file" accept=".zip"></label><label class="file">或選擇 ODB++ 資料夾<input id="dirin" type="file" webkitdirectory multiple></label><label class="file">載入設定檔(.json)<input id="cfgin" type="file" accept=".json"></label><button id="cfgsave" class="btn2">儲存設定檔</button></div>
@@ -41,7 +41,7 @@ svg text{fill:var(--mut);font-size:11px}.legend{display:flex;gap:16px;font-size:
 <li><b>IR drop:</b>20 °C 銅電阻率;過孔以孔壁 20 µm 鍍銅計算;GND 回流視為理想;未含磁珠、電感、感測電阻本身的壓降;未考慮遠端回授。</li>
 <li><b>AC 阻抗:</b>集總模型。電容 ESR / ESL 為同規格典型值,未含直流偏壓降額;VRM 以 1 mΩ + 10 nH 近似;目標阻抗 = V × 漣波 ÷(50% × 總抽電);判定頻段 100 kHz–10 MHz。未含平面共振、封裝與晶片內電容。</li>
 <li><b>自動判斷:</b>源與負載是依料號關鍵字與拓樸推測,電源模組與負載開關較容易判錯,請務必確認。穩壓器額定電流只內建少數料號。</li>
-<li><b>支援範圍:</b>未壓縮的 ODB++(.Z 壓縮的 features 需先解壓);已用 Allegro 匯出的 18 層板驗證。</li><li><b>SI:</b>非 3D 全波。走線以 2D 準靜態場解 + 傳輸線串接;過孔以 42 Ω、εr 4.3 的短線加開路殘樁近似;Df 假設 0.005、粗糙度 Rq 0.5 µm;外層防焊以 1 mil、Dk 3.5 近似;差分對以奇模計算;未含封裝、連接器、IBIS 模型、眼圖與串擾。分類完全依網路名稱,規則不符貴司命名時需調整。</li></ul></div>
+<li><b>支援範圍:</b>未壓縮的 ODB++(.Z 壓縮的 features 需先解壓);已用 Allegro 匯出的 18 層板驗證。</li><li><b>SI:</b>非 3D 全波。走線以 2D 準靜態場解 + 傳輸線串接;過孔以 42 Ω、εr 4.3 的短線加開路殘樁近似;Df 假設 0.005、粗糙度 Rq 0.5 µm;外層防焊以 1 mil、Dk 3.5 近似;差分對以奇模計算;未含封裝、連接器、IBIS 模型與串擾。眼圖為線性通道疊加(NRZ、PRBS9、理想發送端),只反映 PCB 走線與過孔。分類完全依網路名稱,規則不符貴司命名時需調整。</li></ul></div>
 </main>
 <script>/*!
 
@@ -871,7 +871,7 @@ async function siRun(o,st,prog){
     const el=c.el.filter(e=>e.t!=='ser');let len=0,nv=0,stub=0,dly=0;const byL={},wl={};
     for(const e of el){if(e.t==='tl'){len+=e.len;byL[e.li]=(byL[e.li]||0)+e.len;wl[e.gk]=(wl[e.gk]||0)+e.len;dly+=e.len*MILm*Math.sqrt(par(e).ee)/C0}else{nv++;stub=Math.max(stub,e.st,e.sb);dly+=e.len*MILm*Math.sqrt(EVIA)/C0}}
     const dom=Object.keys(wl).sort((a,b)=>wl[b]-wl[a])[0],dg=dom&&SI.geo[dom],tgt=dom?siTarget(dom):50,zref=r.pair?tgt/2:tgt,rs=siResp(el,F,zref,par),i=F.reduce((b,v,k)=>Math.abs(v-kl.nyq*1e9)<Math.abs(F[b]-kl.nyq*1e9)?k:b,0);
-    Object.assign(r,{len,nv,stub,dly:dly*1e12,fres:stub>1?C0/(4*stub*MILm*Math.sqrt(EVIA))/1e9:null,il:rs.il[i],rl:Math.max(...rs.rl.slice(0,i+1)),cil:rs.il,crl:rs.rl,lay:Object.keys(byL).map(k=>'L'+(+k+1)+':'+Math.round(byL[k])).join(' '),dom,z:dg&&!dg.err?dg.Z:null});
+    Object.assign(r,{el,zref,len,nv,stub,dly:dly*1e12,fres:stub>1?C0/(4*stub*MILm*Math.sqrt(EVIA))/1e9:null,il:rs.il[i],rl:Math.max(...rs.rl.slice(0,i+1)),cil:rs.il,crl:rs.rl,lay:Object.keys(byL).map(k=>'L'+(+k+1)+':'+Math.round(byL[k])).join(' '),dom,z:dg&&!dg.err?dg.Z:null});
     out.push(r)}
   // reference plane check
   prog('檢查參考平面…');await tick();
@@ -892,9 +892,59 @@ async function siRun(o,st,prog){
   for(const c of out)if(c.pol==='P'&&!c.open){const m=by[c.pair+'|'+c.dref];if(m)skew.push({p:c.name,n:m.name,klass:c.klass,dst:c.dref,dmil:c.len-m.len,dps:c.dly-m.dly})}
   skew.sort((a,b)=>Math.abs(b.dps)-Math.abs(a.dps));
   const gr={};for(const c of out){if(c.open)continue;const k=c.klass+'|'+c.dref,g=gr[k]||(gr[k]={klass:c.klass,dst:c.dref,n:0,lmin:1e9,lmax:0,dmin:1e9,dmax:0});g.n++;g.lmin=Math.min(g.lmin,c.len);g.lmax=Math.max(g.lmax,c.len);g.dmin=Math.min(g.dmin,c.dly);g.dmax=Math.max(g.dmax,c.dly)}
-  SI.ch=out;SI.f=F;SI.inv=inv;SI.keys=solveKeys;SI.skew=skew;SI.groups=Object.values(gr).filter(g=>g.n>=4).sort((a,b)=>(a.klass.localeCompare(b.klass))||(b.dmax-b.dmin-(a.dmax-a.dmin)));SI.voids=voids;SI.nex=cls.nex;SI.done=true;
+  SI.par=par;SI.eyes={};SI.ch=out;SI.f=F;SI.inv=inv;SI.keys=solveKeys;SI.skew=skew;SI.groups=Object.values(gr).filter(g=>g.n>=4).sort((a,b)=>(a.klass.localeCompare(b.klass))||(b.dmax-b.dmin-(a.dmax-a.dmin)));SI.voids=voids;SI.nex=cls.nex;SI.done=true;
 }
 function siTarget(key){const ov=SI.over[key];if(ov&&ov.t)return ov.t;const g=SI.geo[key],v=SI.inv&&SI.inv[key];if(v&&SI.tgt&&SI.tgt[v.li]){const fw=(ov&&ov.w)||v.w,fs=v.s?((ov&&ov.s)||v.s):0,c=SI.tgt[v.li].filter(t=>!!t.s===!!fs&&Math.abs(t.w-fw)<=0.15&&(!fs||Math.abs(t.s-fs)<=0.15));if(c.length)return c[0].z}if(!g||g.err)return v&&v.s?100:50;if(!(v&&v.s))return g.Z<62?50:75;const c=[80,85,90,100,120];return c.reduce((b,x)=>Math.abs(x-g.Z)<Math.abs(b-g.Z)?x:b,100)}
+
+// ===================== SI: eye diagram (channel-only, linear time-invariant) =====================
+SI.eyeP={rate:null,swing:800,tr:null,deemph:0,ctle:0,rj:0,dj:0,cpad:0};SI.eyes={};
+function fftc(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const ang=(inv?2:-2)*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const a=i+k,b=a+len/2,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+// complex S21 of a channel; dielectric uses a causal (log-frequency) Dk so the time response has no precursor artefact
+function siS21(ch,f,cpad){const par=SI.par,zref=ch.zref;f=Math.max(f,1e3);const w=2*Math.PI*f,disp=x=>x*(1-(2*DF/Math.PI)*Math.log(f/1e9));
+  const gam=p=>{const rs=Math.sqrt(Math.PI*f*MU0_*RHO),del=Math.sqrt(RHO/(Math.PI*f*MU0_)),kr=1+(2/Math.PI)*Math.atan(1.4*(RQ/del)**2),ee=disp(p.ee);return [rs*p.Gr*kr/(2*p.Z)+Math.PI*f*Math.sqrt(ee)*DF/C0,w*Math.sqrt(ee)/C0]};
+  const bv=w*Math.sqrt(disp(EVIA))/C0,gv=[0.02*bv,bv],sh=y=>[[1,0],[0,0],y,[1,0]];let M=[[1,0],[0,0],[0,0],[1,0]];
+  if(cpad>0)M=mmul(M,sh([0,w*cpad]));
+  for(const e of ch.el){if(e.t==='tl'){const p=par(e);M=mmul(M,tlM(p.Z,gam(p),e.len*MILm))}
+    else if(e.t==='via'){for(const st of [e.st,e.sb])if(st>1){const gl=[gv[0]*st*MILm,gv[1]*st*MILm],th=cdiv(csinh(gl),ccosh(gl));M=mmul(M,sh([th[0]/ZVIA,th[1]/ZVIA]))}if(e.len>0)M=mmul(M,tlM(ZVIA,gv,e.len*MILm))}}
+  if(cpad>0)M=mmul(M,sh([0,w*cpad]));
+  const a=M[0],b=[M[1][0]/zref,M[1][1]/zref],c=[M[2][0]*zref,M[2][1]*zref],d=M[3];return cdiv([2,0],cadd(cadd(a,b),cadd(c,d)))}
+function eyeCalc(ch,P){
+  const br=P.rate*1e9,UI=1/br,M=32,K=256,N=M*K,df=br/K,fn=br/2,tr=(P.tr||0)*1e-12,sig=tr/1.6832,r=Math.pow(10,-(P.deemph||0)/20),c0=(1+r)/2,c1=-(1-r)/2,cp=(P.cpad||0)*1e-12;
+  const g=Math.pow(10,(P.ctle||0)/20),fz=fn/g,re=new Float64Array(N),im=new Float64Array(N);
+  for(let k=0;k<=N/2;k++){const f=k*df;let H=siS21(ch,f,cp);
+    const x=Math.PI*f*UI,sinc=x<1e-9?1:Math.sin(x)/x,ga=Math.exp(-2*Math.PI*Math.PI*sig*sig*f*f)*sinc*UI;H=cmul(H,[ga*Math.cos(-x),ga*Math.sin(-x)]);       // NRZ bit with gaussian edges
+    const th=-2*Math.PI*f*UI;H=cmul(H,[c0+c1*Math.cos(th),c1*Math.sin(th)]);                                                                   // 2-tap TX de-emphasis
+    if(P.ctle>0)H=cmul(H,cdiv([1,f/fz],cmul([1,f/fn],[1,f/(2.5*fn)])));                                                                         // simple RX CTLE
+    re[k]=H[0]*df;im[k]=H[1]*df;if(k&&k<N/2){re[N-k]=re[k];im[N-k]=-im[k]}}
+  im[N/2]=0;fftc(re,im,true);const p=re;                                   // pulse response, unit-amplitude bit
+  let pk=0;for(let i=1;i<N;i++)if(Math.abs(p[i])>Math.abs(p[pk]))pk=i;
+  // PRBS9 superposition, 2-UI folded traces
+  const nb=511,bits=new Int8Array(nb);let s=0x1ff;for(let i=0;i<nb;i++){const nbit=((s>>8)^(s>>4))&1;s=((s<<1)|nbit)&0x1ff;bits[i]=nbit?1:-1}
+  const A=P.swing/2,L=nb*M,wv=new Float64Array(L),thr=1e-5*Math.abs(p[pk]);let i0=0,i1=N-1;while(i0<pk&&Math.abs(p[i0])<thr)i0++;while(i1>pk&&Math.abs(p[i1])<thr)i1--;
+  for(let b=0;b<nb;b++){const a=bits[b]*A;for(let i=i0;i<=i1;i++){let j=(b*M+i-pk)%L;if(j<0)j+=L;wv[j]+=a*p[i]}}
+  // wv index b*M ≙ centre of bit b. vertical opening per phase
+  const hi=new Float64Array(M).fill(1e9),lo=new Float64Array(M).fill(-1e9);for(let b=0;b<nb;b++)for(let m=0;m<M;m++){let j=(b*M+m-M/2)%L;if(j<0)j+=L;const v=wv[j];if(bits[b]>0){if(v<hi[m])hi[m]=v}else if(v>lo[m])lo[m]=v}
+  let best=0,bm=M/2;const open=[];for(let m=0;m<M;m++){const o=hi[m]-lo[m];open.push(o);if(o>best){best=o;bm=m}}
+  // zero-crossing spread → ISI-only eye width
+  const xs=[];for(let j=0;j<L;j++){const a=wv[j],b=wv[(j+1)%L];if((a<0)!==(b<0)){const t=(j+a/(a-b))/M;xs.push(((t%1)+1)%1)}}
+  let width=0,ctr=0;if(xs.length&&best>0){const c=(bm-M/2)/M,rel=xs.map(t=>{let d=t-(((c%1)+1)%1);if(d>0.5)d-=1;if(d<-0.5)d+=1;return d});const L_=Math.max(...rel.filter(d=>d<0).concat([-0.5])),R_=Math.min(...rel.filter(d=>d>0).concat([0.5]));width=(R_-L_)*UI*1e12;ctr=c}
+  const tj=(P.dj||0)+14.069*(P.rj||0),wj=Math.max(0,width-tj);
+  // main cursor & ISI
+  const cur=Math.abs(p[pk])*A*2;
+  return {UI:UI*1e12,M,L,wv,bits,nb,A,height:Math.max(0,best),width,wj,tj,amp:cur,phase:bm,il:20*Math.log10(Math.hypot(...siS21(ch,fn,cp))),P:{...P}}}
+function eyeDraw(cv,E,dark){const W=cv.width,H=cv.height,g=cv.getContext('2d'),m={l:58,r:12,t:12,b:34},P=E.P,M=E.M,vmax=Math.max(...E.wv.map(Math.abs))*1.15||1;
+  g.fillStyle=dark?'#101010':'#ffffff';g.fillRect(0,0,W,H);const X=u=>m.l+(W-m.l-m.r)*u/2,Y=v=>m.t+(H-m.t-m.b)*(vmax-v)/(2*vmax);
+  g.font='12px sans-serif';g.strokeStyle=dark?'#2c2c2a':'#e1e0d9';g.fillStyle=dark?'#c3c2b7':'#52514e';g.lineWidth=1;
+  const st=vmax>400?200:vmax>200?100:vmax>80?50:vmax>40?20:10;g.textAlign='right';for(let v=-Math.floor(vmax/st)*st;v<=vmax;v+=st){g.beginPath();g.moveTo(m.l,Y(v));g.lineTo(W-m.r,Y(v));g.stroke();g.fillText(v.toFixed(0),m.l-6,Y(v)+4)}
+  g.textAlign='center';for(let u=0;u<=2;u+=0.5){g.beginPath();g.moveTo(X(u),m.t);g.lineTo(X(u),H-m.b);g.stroke();g.fillText((u*E.UI).toFixed(0)+' ps',X(u),H-m.b+16)}
+  g.save();g.translate(14,(m.t+H-m.b)/2);g.rotate(-Math.PI/2);g.fillText('差分電壓 mV',0,0);g.restore();
+  // traces: each 2-UI window, eye centre at 1 UI; jitter as per-trace time offset
+  g.save();g.beginPath();g.rect(m.l,m.t,W-m.l-m.r,H-m.t-m.b);g.clip();g.strokeStyle=dark?'rgba(57,135,229,0.22)':'rgba(42,120,214,0.16)';g.lineWidth=1.2;
+  let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296},gs=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+  const off0=E.phase-M/2;for(let b=0;b<E.nb;b++){const jt=((P.rj||0)*gs()+(P.dj||0)/2*Math.sin(2*Math.PI*b/37))/E.UI;g.beginPath();for(let k=0;k<=2*M;k++){let j=(b*M+k-M+off0)%E.L;if(j<0)j+=E.L;const x=X(k/M+jt),y=Y(E.wv[j]);k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  g.restore();
+  if(E.height>0){g.strokeStyle='#eb6834';g.lineWidth=1.5;const w=E.wj/E.UI/2,h=E.height/2;g.strokeRect(X(1-w),Y(h),X(1+w)-X(1-w),Y(-h)-Y(h))}}
 
 // ===================== SI UI =====================
 function renderSiCfg(){
@@ -921,7 +971,10 @@ function renderSi(){
   // charts + channel table
   h+=`<div class="card"><div class="ctl"><label>類別 <select id="sikl">${K.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label><input id="siq" type="text" placeholder="搜尋網路名稱"><span class="note" id="sisel"></span><button id="sicsv" class="btn2" style="margin-left:auto">匯出通道 CSV</button></div>
   <div class="charts2"><div><b>插入損耗 IL (dB)</b><div class="legend"><span style="--c:var(--s1)">同類別所有通道</span><span style="--c:var(--s2)">選取通道</span></div><div style="position:relative"><svg id="sil" viewBox="0 0 560 280"></svg><div class="tip" id="sit1"></div></div></div><div><b>回波損耗 RL (dB)</b><div class="legend"><span style="--c:var(--s1)">同類別所有通道</span><span style="--c:var(--s2)">選取通道</span></div><div style="position:relative"><svg id="srl" viewBox="0 0 560 280"></svg><div class="tip" id="sit2"></div></div></div></div>
-  <div class="scroll" style="max-height:420px"><table id="sich"></table></div><p class="note" id="sicnt"></p></div>`;
+  <div class="scroll" style="max-height:420px"><table id="sich"></table></div><p class="note" id="sicnt"></p>
+  <details id="eyebox" open><summary>眼圖(僅 PCB 通道)</summary><p class="note">先在上表點選一條通道,填入條件後按「計算眼圖」。訊號為 NRZ、PRBS9;發送端為理想源加上升時間與 2-tap 去加重,接收端可加簡化 CTLE。<b>未含晶片封裝、連接器、串擾與 IBIS-AMI 均衡</b>,適合比較改版前後或不同通道,不能當作規範符合性判定。橘框為眼高 × 扣除抖動後的眼寬(BER 1e-12:DJ + 14.07 × RJ)。</p>
+  <div class="ctl"><label>資料率 Gbps <input class="num" id="ey_rate" type="number" step="0.1" min="0.1"></label><label>擺幅 mVppd <input class="num" id="ey_swing" type="number" step="50"></label><label>上升時間 ps(20–80%) <input class="num sm" id="ey_tr" type="number" step="1" min="0"></label><label>去加重 dB <input class="num sm" id="ey_deemph" type="number" step="0.5" min="0"></label><label>CTLE 增益 dB <input class="num sm" id="ey_ctle" type="number" step="1" min="0"></label><label>RJ ps rms <input class="num sm" id="ey_rj" type="number" step="0.1" min="0"></label><label>DJ ps p-p <input class="num sm" id="ey_dj" type="number" step="1" min="0"></label><label>兩端寄生電容 pF <input class="num sm" id="ey_cpad" type="number" step="0.1" min="0"></label><button id="eyebtn" class="btn">計算眼圖</button></div>
+  <div class="charts2"><div><canvas id="eyecv" width="720" height="400" style="width:100%;border:1px solid var(--grid);border-radius:8px"></canvas></div><div id="eyeinfo" class="note"></div></div></details></div>`;
   h+=`<div class="charts2"><div class="card"><h3 style="margin-top:0">差分對內偏移(${SI.skew.length} 對)</h3><div class="scroll" style="max-height:320px"><table><thead><tr><th class="l">P</th><th class="l">N</th><th class="l">類別</th><th class="l">接收端</th><th>Δ mil</th><th>Δ ps</th><th>判定</th></tr></thead><tbody>${SI.skew.slice(0,80).map(s=>`<tr><td class="l">${esc(s.p)}</td><td class="l">${esc(s.n)}</td><td class="l">${esc(s.klass)}</td><td class="l">${esc(s.dst)}</td><td>${s.dmil.toFixed(1)}</td><td>${s.dps.toFixed(2)}</td><td>${tag(Math.abs(s.dps)<=5?'ok':'warn')}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="card"><h3 style="margin-top:0">同類別、同接收元件的長度差</h3><div class="scroll" style="max-height:320px"><table><thead><tr><th class="l">類別</th><th class="l">接收元件</th><th>條數</th><th>最短 mil</th><th>最長 mil</th><th>延遲差 ps</th></tr></thead><tbody>${SI.groups.map(g=>`<tr><td class="l">${esc(g.klass)}</td><td class="l">${esc(g.dst)}</td><td>${g.n}</td><td>${g.lmin.toFixed(0)}</td><td>${g.lmax.toFixed(0)}</td><td>${(g.dmax-g.dmin).toFixed(1)}</td></tr>`).join('')}</tbody></table></div><p class="note">用來檢查匯流排長度匹配。同一顆元件若接了多個 byte lane,這裡的差值會包含 lane 之間的差異。</p></div></div>`;
   h+=`<div class="card"><h3 style="margin-top:0">參考平面完整性</h3><p class="note">檢查高速走線相鄰平面層是否有銅(2 mil 解析度,已排除本網路過孔與接腳 20 mil 內)。列出無參考長度 ≥20 mil 的網路。</p>${SI.voids.length?`<div class="scroll" style="max-height:260px"><table><thead><tr><th class="l">網路</th><th class="l">類別</th><th>總長 mil</th><th>無參考 mil</th><th>%</th><th>層</th></tr></thead><tbody>${SI.voids.slice(0,60).map(v=>`<tr><td class="l">${esc(v.net)}</td><td class="l">${esc(v.klass)}</td><td>${v.len.toFixed(0)}</td><td>${v.v.toFixed(0)}</td><td>${v.pct.toFixed(1)}</td><td>L${v.li+1}</td></tr>`).join('')}</tbody></table></div>`:tag('ok','未發現跨越平面空洞的走線')}</div>`;
@@ -929,12 +982,13 @@ function renderSi(){
   $('#sigeo').querySelectorAll('input').forEach(e=>e.onchange=()=>{const o=SI.over[e.dataset.g]||(SI.over[e.dataset.g]={});o[e.dataset.k]=+e.value||null});
   $('#sirecalc').onclick=siGo;$('#sikl').onchange=()=>{siSel=null;siDraw();siTable()};$('#siq').oninput=siTable;
   $('#sicsv').onclick=()=>{const L=[['class','nets','src','dst','len_mil','delay_ps','layers','vias','stub_mil','stub_res_GHz','IL_nyq_dB','RL_worst_dB']];for(const c of SI.ch){if(c.open){L.push([c.klass,c.nets,c.src,c.dst,'OPEN']);continue}L.push([c.klass,c.nets,c.src,c.dst,c.len.toFixed(1),c.dly.toFixed(1),c.lay,c.nv,c.stub.toFixed(1),c.fres?c.fres.toFixed(1):'',c.il.toFixed(2),c.rl.toFixed(1)])}saveFile('si_channels.csv','﻿'+L.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'))};
+  $('#eyebtn').onclick=eyeGo;eyeForm();
   siDraw();siTable();
 }
 function siTable(){const k=$('#sikl').value,q=$('#siq').value.toUpperCase(),rows=SI.ch.filter(c=>!c.open&&c.klass===k&&(!q||c.nets.toUpperCase().includes(q)));
   $('#sicnt').textContent=`${rows.length} 條`+(rows.length>300?'(顯示前 300)':'')+';點選任一列可在圖上標示。';
   $('#sich').innerHTML='<thead><tr><th class="l">網路(串接)</th><th class="l">起點</th><th class="l">終點</th><th>長度 mil</th><th>延遲 ps</th><th class="l">各層長度</th><th>過孔</th><th>殘樁 mil</th><th>殘樁共振 GHz</th><th>IL@Nyq dB</th><th>最差 RL dB</th><th>判定</th></tr></thead><tbody>'+rows.slice(0,300).map((c,i)=>`<tr data-i="${i}" style="cursor:pointer" class="${siSel===c?'sel':''}"><td class="l">${esc(c.nets)}</td><td class="l">${esc(c.src)}</td><td class="l">${esc(c.dst)}</td><td>${c.len.toFixed(0)}</td><td>${c.dly.toFixed(1)}</td><td class="l">${esc(c.lay)}</td><td>${c.nv}</td><td>${c.stub.toFixed(0)}</td><td>${c.fres?c.fres.toFixed(1):'—'}</td><td>${c.il.toFixed(2)}</td><td>${c.rl.toFixed(1)}</td><td>${tag(c.rl>-10||(c.fres&&c.fres<3*c.nyq)?'warn':'ok')}</td></tr>`).join('')+'</tbody>';
-  $('#sich').querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>{siSel=rows[+tr.dataset.i];siDraw();siTable()})}
+  $('#sich').querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>{siSel=rows[+tr.dataset.i];siDraw();siTable();eyeForm()})}
 function siDraw(){const k=$('#sikl').value,rows=SI.ch.filter(c=>!c.open&&c.klass===k),f=SI.f.map(v=>v/1e9);
   const one=(svg,tip,key,ymin)=>{const W=560,H=280,m={l:44,r:10,t:8,b:30},x=v=>m.l+(W-m.l-m.r)*v/20,y=v=>m.t+(H-m.t-m.b)*(0-Math.max(v,ymin))/(0-ymin);let s='';
     for(let g=0;g>=ymin;g+=ymin/5)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${y(g)+4}" text-anchor="end">${g.toFixed(0)}</text>`;
@@ -950,6 +1004,16 @@ function siDraw(){const k=$('#sikl').value,rows=SI.ch.filter(c=>!c.open&&c.klass
   one($('#sil'),$('#sit1'),'cil',-15);one($('#srl'),$('#sit2'),'crl',-40);$('#sisel').textContent=siSel&&siSel.klass===k?'選取:'+siSel.nets+' → '+siSel.dst:'';
 }
 window.addEventListener('DOMContentLoaded',()=>{$('#sibtn').onclick=siGo;$('#siadd').onclick=()=>{SI.rules.push({name:'新類別',re:'',nyq:1});renderSiCfg()};renderSiCfg()});
+
+const EYK=['rate','swing','tr','deemph','ctle','rj','dj','cpad'];
+function eyeForm(){if(!$('#eyebtn'))return;const P=SI.eyeP,c=siSel,rate=c?(SI.eyes[c.name+'|'+c.dst]?SI.eyes[c.name+'|'+c.dst].P.rate:+(2*c.nyq).toFixed(4)):P.rate;
+  EYK.forEach(k=>{const e=$('#ey_'+k);e.value=k==='rate'?(rate??''):k==='tr'?(P.tr??(rate?+(0.3*1000/rate).toFixed(1):'')):P[k]});
+  const E=c&&SI.eyes[c.name+'|'+c.dst];if(E)eyeShow(c,E);else{const cv=$('#eyecv'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);$('#eyeinfo').innerHTML=c?'已選取 <b>'+esc(c.nets)+'</b> → '+esc(c.dst)+',按「計算眼圖」。':'尚未選取通道。'}}
+function eyeGo(){const c=siSel;if(!c){log('請先在通道表點選一條通道');return}const P={};EYK.forEach(k=>P[k]=+$('#ey_'+k).value||0);if(!(P.rate>0)){log('請填入資料率');return}if(!(P.swing>0))P.swing=800;
+  EYK.forEach(k=>{if(k!=='rate'&&k!=='tr')SI.eyeP[k]=P[k]});const t0=performance.now();
+  try{const E=eyeCalc(c,P);E.nets=c.nets;E.dst=c.dst;E.klass=c.klass;SI.eyes[c.name+'|'+c.dst]=E;eyeShow(c,E);log(`眼圖完成:${c.name} 眼高 ${E.height.toFixed(0)} mV、眼寬 ${E.wj.toFixed(1)} ps(${((performance.now()-t0)/1000).toFixed(1)} 秒)`)}catch(e){console.error(e);log('眼圖計算失敗:'+e.message)}}
+function eyeShow(c,E){const dark=matchMedia('(prefers-color-scheme:dark)').matches;eyeDraw($('#eyecv'),E,dark);const P=E.P,pc=v=>(v/E.UI*100).toFixed(0);
+  $('#eyeinfo').innerHTML=`<table><tbody><tr><th class="l">通道</th><td class="l">${esc(c.nets)} → ${esc(c.dst)}</td></tr><tr><th class="l">資料率 / UI</th><td class="l">${P.rate} Gbps / ${E.UI.toFixed(1)} ps</td></tr><tr><th class="l">眼高</th><td class="l"><b>${E.height.toFixed(0)} mV</b>(擺幅的 ${(E.height/P.swing*100).toFixed(0)}%)</td></tr><tr><th class="l">眼寬(僅 ISI)</th><td class="l">${E.width.toFixed(1)} ps(${pc(E.width)}% UI)</td></tr><tr><th class="l">眼寬(含抖動,BER 1e-12)</th><td class="l"><b>${E.wj.toFixed(1)} ps(${pc(E.wj)}% UI)</b>;抖動 ${E.tj.toFixed(1)} ps</td></tr><tr><th class="l">Nyquist 損耗</th><td class="l">${E.il.toFixed(2)} dB @ ${(P.rate/2).toFixed(3)} GHz</td></tr><tr><th class="l">條件</th><td class="l" style="white-space:normal">擺幅 ${P.swing} mVppd、上升 ${P.tr} ps、去加重 ${P.deemph} dB、CTLE ${P.ctle} dB、RJ ${P.rj} ps、DJ ${P.dj} ps、寄生電容 ${P.cpad} pF</td></tr></tbody></table>${E.height<=0?'<p><b>眼已閉合。</b></p>':''}`}
 
 // ===================== PowerPoint export =====================
 const PF='Microsoft JhengHei',PC={ink:'1F2933',mut:'6B7280',line:'D5D9DE',head:'EEF1F4',acc:'2A78D6',ok:'1B8A5A',warn:'B7791F',bad:'C53030',info:'6B7280'};
@@ -1030,6 +1094,11 @@ async function exportPpt(){
     const sw=SI.skew.filter(k=>Math.abs(k.dps)>5).sort((a,b)=>Math.abs(b.dps)-Math.abs(a.dps));
     if(sw.length)paged(`差分對內偏移超過 5 ps(共 ${sw.length} 對${sw.length>30?',列出最大 30 對':''})`,['P','N','類別','接收端','Δ mil','Δ ps'],sw.slice(0,30).map(k=>[c(k.p,{align:'left'}),c(k.n,{align:'left'}),c(k.klass),c(k.dst),c(k.dmil.toFixed(1)),c(k.dps.toFixed(2))]),[3.4,3.4,2.4,1.3,0.9,0.9],15);
     if(SI.voids.length)paged(`跨越參考平面空洞的走線(共 ${SI.voids.length} 條${SI.voids.length>30?',列出前 30 條':''})`,['網路','類別','總長 mil','無參考 mil','%','層'],SI.voids.slice(0,30).map(v=>[c(v.net,{align:'left'}),c(v.klass),c(v.len.toFixed(0)),c(v.v.toFixed(0)),c(v.pct.toFixed(1)),c('L'+(v.li+1))]),[4.4,3,1.3,1.3,1.1,1.2],15)}
+  // ---- eye diagrams
+  for(const k of Object.keys(SI.eyes||{})){const E=SI.eyes[k],Q=E.P,cv=document.createElement('canvas');cv.width=900;cv.height=500;eyeDraw(cv,E,false);const pc=v=>(v/E.UI*100).toFixed(0);
+    const s=slide(`眼圖 — ${E.nets.length>60?E.nets.slice(0,59)+'…':E.nets}`);s.addImage({data:cv.toDataURL('image/png'),x:0.5,y:1.15,w:7.6,h:4.22});
+    table(s,[[hc('項目'),hc('數值')],[c('類別 / 接收端',{align:'left'}),c(E.klass+' / '+E.dst,{align:'left'})],[c('資料率 / UI',{align:'left'}),c(`${Q.rate} Gbps / ${E.UI.toFixed(1)} ps`,{align:'left'})],[c('眼高',{align:'left'}),c(`${E.height.toFixed(0)} mV(擺幅的 ${(E.height/Q.swing*100).toFixed(0)}%)`,{align:'left',bold:true})],[c('眼寬(僅 ISI)',{align:'left'}),c(`${E.width.toFixed(1)} ps(${pc(E.width)}% UI)`,{align:'left'})],[c('眼寬(含抖動,BER 1e-12)',{align:'left'}),c(`${E.wj.toFixed(1)} ps(${pc(E.wj)}% UI)`,{align:'left',bold:true})],[c('Nyquist 損耗',{align:'left'}),c(`${E.il.toFixed(2)} dB @ ${(Q.rate/2).toFixed(3)} GHz`,{align:'left'})],[c('擺幅 / 上升時間',{align:'left'}),c(`${Q.swing} mVppd / ${Q.tr} ps`,{align:'left'})],[c('去加重 / CTLE',{align:'left'}),c(`${Q.deemph} dB / ${Q.ctle} dB`,{align:'left'})],[c('RJ / DJ',{align:'left'}),c(`${Q.rj} ps rms / ${Q.dj} ps p-p`,{align:'left'})],[c('兩端寄生電容',{align:'left'}),c(`${Q.cpad} pF`,{align:'left'})]],[2,2.5],1.15,{x:8.4});
+    s.addText('僅含 PCB 走線與過孔;NRZ、PRBS9;未含晶片封裝、連接器、串擾與 IBIS-AMI 均衡。橘框為眼高 × 扣除抖動後的眼寬。適合相對比較,不能當作規範符合性判定。',{x:0.5,y:5.6,w:12.3,h:0.6,fontFace:PF,fontSize:10,color:PC.mut,valign:'top'})}
   // ---- assumptions
   {const s=slide('分析條件與限制');s.addText(['IR Drop:20 °C 銅電阻率;過孔以孔壁 20 µm 鍍銅計算;GND 回流視為理想;未含磁珠、電感、感測電阻本身的壓降。','AC 阻抗:集總模型。電容 ESR / ESL 為同規格典型值,未含直流偏壓降額;VRM 以 1 mΩ + 10 nH 近似;判定頻段 100 kHz–10 MHz;未含平面共振、封裝與晶片內電容。','SI:非 3D 全波。走線以 2D 準靜態場解加傳輸線串接;過孔以短線加開路殘樁近似;未含封裝、連接器、IBIS 模型、眼圖與串擾。','源、負載與抽電由網表推測後經工程師確認;結果的可信度取決於填入的抽電與疊構是否正確。','本報告由 PCB SI/PI 分析工具自動產生,屬佈線後快速檢查,不能取代簽核等級的模擬。'].map(t=>({text:t,options:{bullet:true,breakLine:true,paraSpaceAfter:10}})),{x:0.6,y:1.2,w:12.1,h:5.2,fontFace:PF,fontSize:14,color:PC.ink,valign:'top'})}
   try{const blob=await P.write({outputType:'blob'});await saveFile(`${board.replace(/[^\w\-.]+/g,'_')}_SIPI_${today}.pptx`,blob)}catch(e){console.error(e);log('PPT 產生失敗:'+e.message)}
